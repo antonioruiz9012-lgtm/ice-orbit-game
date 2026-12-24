@@ -27,3 +27,8 @@ document.addEventListener('keydown',event=>{
   }
 });
 render();
+// Native button activation unifies touch, mouse and focused keyboard input.
+$('nav').addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if (button) command(button.dataset.key);
+});
