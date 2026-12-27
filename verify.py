@@ -2,16 +2,44 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import os
 
-with sync_playwright() as pw:
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from tempfile import TemporaryDirectory
+from threading import Thread
+import subprocess
+
+root = Path(__file__).resolve().parent
+assets = ['index.html', 'orbit.css', 'play.js', 'rules.js']
+modes = [('ice-orbit-game',False),('ice-orbit-game',True)]
+with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    site = Path(tmp)
+    current = site/'ice-orbit-game'
+    current.mkdir()
+    for name in assets:
+        (current/name).write_bytes((root/name).read_bytes())
+    if (root/'.git').exists():
+        original = site/'keyboard'
+        original.mkdir()
+        for name in assets:
+            data = subprocess.check_output(['git','show','b66abdbd292fcc941461361adeb9b5b9fea07995:'+name], cwd=root)
+            (original/name).write_bytes(data)
+        modes.insert(0,('keyboard',False))
+    handler = partial(SimpleHTTPRequestHandler, directory=str(site))
+    server = ThreadingHTTPServer(('127.0.0.1',0),handler)
+    Thread(target=server.serve_forever,daemon=True).start()
+    base = 'http://127.0.0.1:' + str(server.server_port) + '/'
+
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_BIN'))
     for protocol in ['http','file']:
-        for version,touch in [('antes',False),('despues',False),('despues',True)]:
+        for version,touch in modes:
             page=browser.new_page(viewport={'width':390,'height':844} if touch else {'width':1280,'height':940},
                                   is_mobile=touch,has_touch=touch)
             errors=[]
             page.on('pageerror',lambda err:errors.append(err))
             path=version+'/index.html'
-            page.goto('http://127.0.0.1:8000/'+path if protocol=='http' else Path(path).resolve().as_uri())
+            page.goto(base+version+'/' if protocol=='http' else (site/path).as_uri())
+            assert page.locator('nav button').count() == (0 if version=='keyboard' else 5)
+            assert page.evaluate("getComputedStyle(document.querySelector('#map')).display==='grid'")
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             if touch:
                 assert page.evaluate('navigator.maxTouchPoints>0')
@@ -34,8 +62,6 @@ with sync_playwright() as pw:
                                                     [3,38,35,21,25,46,48],[0,1,2,2,3,4,4]),1):
                 press('Arrow'+key)
                 assert read()==[pos,n,stars,550 if n==7 else stars*100],read()
-                if n==3 and protocol=='http':
-                    page.screenshot(path=version+('-390' if touch else '-1280')+'.png')
             assert 'completa' in page.inner_text('output')
             press('ArrowLeft')
             assert read()==[48,7,4,550]
@@ -49,3 +75,5 @@ with sync_playwright() as pw:
             print('PASS',protocol,version,'tap' if touch else 'keyboard','7 moves, 550 points, loss and resets')
             page.close()
     browser.close()
+    server.shutdown()
+    server.server_close()

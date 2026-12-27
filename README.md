@@ -1,34 +1,49 @@
 # Ice Orbit / Órbita de hielo
-A keyboard-only puzzle leaves phone players without a way to move. The second demo adds touch controls and a responsive board. Both versions finish the same route in seven moves with 550 points.
 
-## Play
-Extract the entire ZIP. Open antes/index.html or despues/index.html directly in Chromium. Alternatively run this command from the extracted folder with Python 3.
+A keyboard puzzle needed controls that worked on a phone. This demo adds a responsive board and touch buttons while keeping the original movement and scoring rules. The same seven moves earn **550 points** with either input.
 
-    python3 -m http.server 8000 --bind 127.0.0.1
+[Keyboard version](screenshots/antes-1280.png) · [Desktop](screenshots/despues-1280.png) · [Mobile preview](screenshots/despues-390.png)
 
-- Keyboard version at http://127.0.0.1:8000/antes/index.html
-- Keyboard and touch version at http://127.0.0.1:8000/despues/index.html
+![The ship after three moves, with two stars collected](screenshots/despues-1280.png)
 
-Use the arrow keys to slide until a block or edge stops you. Press R to reset. In the second version you can also tap an arrow or Reiniciar. A blocked move is free. Collect all four stars and stop at the purple portal within ten moves. Each star earns 100 points. A win adds 50 per unused move. The game has one fixed board, Spanish instructions, no sound, no external assets and no saved progress.
+## Play locally
 
-## What changed
-The folders are Git exports of the repository root from the following commits.
+Open [index.html](index.html) in a browser after downloading the files. No build, account or external assets are required. To serve the game locally, run the following from the repository root and open http://127.0.0.1:8000/.
 
-- antes/ b66abdbd292fcc941461361adeb9b5b9fea07995
-- despues/ 597dfd2c5153db941bc7c409c90edece4e192ed9
+    python -m http.server 8000 --bind 127.0.0.1
 
-Both use identical rules.js. A native click handler on the new controls sends the same commands as the keyboard. The board scales with the viewport. The three PNGs show the same position after three moves.
+Use the arrow keys or tap an arrow. The ship slides until it reaches an obstacle or the edge. Collect all four stars and stop on the purple portal within ten moves. A blocked move is free. Each star gives 100 points. A win adds 50 points for each unused move. Press R or tap Reiniciar to reset.
 
-## Verification
-Run the server above, then in a second terminal in the same directory run the following with Python 3 and Playwright. The test refreshes the screenshots. Set CHROMIUM_BIN to use a specific Chromium executable.
+The interface is in Spanish. There is one board, no audio and no persistent save.
 
-    python3 -m pip install playwright
-    python3 -m playwright install chromium
-    python3 verify.py
+## Compare the revisions
 
-Chromium 156 passed both HTTP and local file runs. Desktop used 1280 × 940 and the touch version also used a 390 × 844 emulated mobile viewport with hasTouch enabled. Each command produced one board update. Right, down, left, up, right, down, right gave 550 points. Ten alternating right and left moves triggered a loss. Reset restored the initial board after each outcome. The test checks position, moves, stars and points along the winning path. No physical handset, Safari or Firefox testing.
+Use a full Git clone for the historical comparison. These commands show the change and open the keyboard version in a separate directory without switching the current branch.
 
-## Customer brief
-**EN** I adapted a keyboard puzzle for touch screens and verified that the same moves earn the same points on both versions.
+    git log --oneline --reverse
+    git diff b66abdb 597dfd2 -- index.html orbit.css play.js rules.js
+    git worktree add --detach ../ice-orbit-keyboard b66abdb
 
-**ES** Adapté un juego de teclado a pantallas táctiles y comprobé que la misma ruta da la misma puntuación en ambas versiones.
+Open the index.html in that directory. The newer version adds five native buttons and responsive styling. The buttons send one command per activation through the same path as the keyboard. [The rules](rules.js) are unchanged.
+
+## Run the browser tests
+
+Use Python 3.10 or later. On Windows, substitute py for python if needed.
+
+    python -m pip install playwright
+    python -m playwright install chromium
+    python verify.py
+
+[The test](verify.py) serves temporary game files on loopback, then repeats the checks using local files. It also reads the first revision when run in a full clone. The source ZIP runs the current version only. Set CHROMIUM_BIN to select a local Chromium executable.
+
+Chromium 156 passed desktop keyboard tests at 1280 × 940 and emulated touch tests at 390 × 844. The route right, down, left, up, right, down, right collected four stars and scored 550. The checks include one board update per command, blocked movement, loss after ten alternating moves and reset after either outcome. Physical phones, Safari and Firefox remain untested.
+
+## Optional GitHub Pages deployment
+
+Keep the repository private unless you intend to share it. A Pages site can expose the game publicly even when the repository is private. Check site visibility and plan availability before enabling Pages. If publication is intended and available, select Settings, Pages, Deploy from a branch, main and / (root). Save and use the site URL shown by GitHub. All game assets use relative paths.
+
+## Project summary
+
+**EN** I added touch controls to a keyboard puzzle and verified that the same moves produce the same scores.
+
+**ES** Adapté un juego de teclado a pantallas táctiles y comprobé que la misma ruta da la misma puntuación.
